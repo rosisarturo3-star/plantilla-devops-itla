@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tareas DevOps — ITLA</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 640px;
+      margin: 40px auto;
+      padding: 0 16px;
+    }
+    h1 { color: #1f3b63; }
+    li.hecha { text-decoration: line-through; color: #777; }
+    form { display: flex; gap: 8px; }
+    input { flex: 1; padding: 8px; }
+    button { padding: 8px 14px; }
+    #aviso { padding: 12px; background: #f1f5f9; border-radius: 6px; }
+    form:disabled { opacity: 0.5; }
+  </style>
+</head>
+<body>
+  <h1>Lista de tareas</h1>
+
+  <p id="aviso">Comprobando conexión con la API...</p>
+
+  <form id="f">
+    <input id="t" placeholder="Nueva tarea" required disabled>
+    <button id="agregar" disabled>Agregar</button>
+  </form>
+
+  <ul id="l"></ul>
+
+  <script>
+    const lista = document.getElementById('l');
+    const formulario = document.getElementById('f');
+    const entrada = document.getElementById('t');
+    const boton = document.getElementById('agregar');
+    const aviso = document.getElementById('aviso');
+
+    const apiDisponible =
+      !window.location.hostname.endsWith('github.io');
+
+    async function cargar() {
+      if (!apiDisponible) {
+        aviso.textContent =
+          'Versión de demostración en GitHub Pages. El backend requiere un servidor Node.js.';
+        return;
+      }
+
+      try {
+        const respuesta = await fetch('/api/tareas');
+
+        if (!respuesta.ok) throw new Error('API no disponible');
+
+        const tareas = await respuesta.json();
+
+        lista.replaceChildren();
+
+        tareas.forEach(tarea => {
+          const elemento = document.createElement('li');
+          elemento.textContent = tarea.titulo;
+
+          if (tarea.completada) {
+            elemento.className = 'hecha';
+          }
+
+          elemento.addEventListener('click', async () => {
+            await fetch('/api/tareas/' + tarea.id, {
+              method: 'PATCH'
+            });
+            cargar();
+          });
+
+          lista.appendChild(elemento);
+        });
+
+        entrada.disabled = false;
+        boton.disabled = false;
+        aviso.textContent = 'Conectado al servidor correctamente.';
+      } catch {
+        aviso.textContent =
+          'No se pudo conectar con la API. Ejecuta npm start para iniciar el servidor local.';
+      }
+    }
+
+    formulario.addEventListener('submit', async evento => {
+      evento.preventDefault();
+
+      if (!apiDisponible) return;
+
+      try {
+        const respuesta = await fetch('/api/tareas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ titulo: entrada.value })
+        });
+
+        if (!respuesta.ok) throw new Error('No se pudo crear la tarea');
+
+        entrada.value = '';
+        await cargar();
+      } catch {
+        aviso.textContent = 'Error al guardar la tarea.';
+      }
+    });
+
+    cargar();
+  </script>
+</body>
+</html>

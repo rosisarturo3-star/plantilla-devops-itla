@@ -1,0 +1,26 @@
+# Dependencias
+node_modules/
+
+# Cobertura y pruebas
+coverage/
+
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Bases de datos locales
+database/*.db
+database/*.db-*
+database/*.sqlite
+database/*.sqlite-*
+
+# Logs
+*.log
+npm-debug.log*
+
+# Sistema operativo
+.DS_Store
+
+# Archivos temporales
+*.tmp
